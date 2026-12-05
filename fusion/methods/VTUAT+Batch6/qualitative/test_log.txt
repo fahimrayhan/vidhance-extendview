@@ -1,0 +1,2 @@
+cpu /tmp/claude-1000/s/366157549128/scratchpad/fw
+=== timing, one 1280x1024 frame, CPU threads 4, no flips, 512 tiles
