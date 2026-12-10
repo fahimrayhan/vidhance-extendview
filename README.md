@@ -5,6 +5,8 @@
 
 Seeing through bad weather from a drone. This repository collects our experiments in image dehazing and infrared (thermal) + visible (RGB) image fusion for UAV video in haze, fog, rain, low light, and darkness. The goal is a model that makes RGB+thermal drone video easier to see and track in, and that runs in real time on an ordinary laptop.
 
+![EXTENDVIEW teaser](docs/teaser.png)
+
 ## Key Capabilities
 
 * **Cross-Modal Spatial Registration:** Automated per-sequence affine alignment using Enhanced Correlation Coefficient (ECC) optimization on gradient edge maps with geometric corner-spread gating to compensate for RGB–Thermal parallax and field-of-view mismatch.
@@ -16,6 +18,7 @@ Seeing through bad weather from a drone. This repository collects our experiment
 
 The pipeline is trained and evaluated across multi-domain aerial and ground RGB–Thermal datasets spanning synthetic haze, real fog, and low-light scenarios:
 
+* **Blender RGB–Thermal Scenes (in-house)** (Our own synthetic drone dataset rendered in Blender: pixel-aligned RGB and thermal video of forest, urban and road scenes with controllable fog, smoke, rain and night lighting, plus clean ground truth for every frame. Used for finetuing and full-reference evaluation.)
 * **M3FD** (Multi-spectral detection & real-fog evaluation)
 * **SeeingThroughFog (STF)** (Adverse-weather perception benchmarking)
 * **VTUAV & RGBTDronePerson** (UAV-viewpoint RGB–Thermal tracking and person detection sequences)
