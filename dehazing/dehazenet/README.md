@@ -53,7 +53,7 @@ PSNR (RGB) and SSIM (scikit-image, per channel, averaged), from `quick_eval.py`.
 | v14a (earlier version) | Blender batch 1 | 13.98 | 0.381 |
 | v18a | OTS | 17.15 | 0.447 |
 | **v19a** | OTS + O-HAZE | **17.04** | **0.444** |
-| v20 | v19a fine-tuned on batch 9 | [pending] | [pending] |
+| v20 | v19a fine-tuned on Blender batch 9 | 15.39 | 0.412 |
 
 PSNR by part of the flight (start, forest hidden / middle / end, close): hazy 14.54 / 13.29 / 12.43, v19a 18.17 / 17.24 / 15.66.
 
@@ -89,13 +89,32 @@ v20 = v19a fine-tuned for 10 epochs (lr 1e-4, same loss) on 6 scenes (field, for
 | night_lights | 24.03 / 0.419 | **24.16 / 0.410** | 23.65 / 0.384 |
 | **Mean** | 21.29 / 0.540 | **22.39 / 0.541** | 22.33 / 0.520 |
 
-Fine-tuning on Blender does not help on unseen scenes (equal PSNR, −0.02 SSIM), so v19a stays the final model.
+Fine-tuning on Blender does not help on unseen scenes (equal PSNR, −0.02 SSIM), and it clearly hurts on another Blender batch: on batch 6, v20 drops to 15.39 dB / 0.412 vs 17.04 dB / 0.444 for v19a (−1.65 dB). The model overfits the look of the batch 9 renders, so v19a stays the final model.
 
 ### Real footage (SLU steam, no GT)
 
 `demo_video.py` makes a side-by-side video (input | dehazed). Dense local steam is barely removed: it breaks the uniform-haze / single-airlight assumption, and the scene behind it is not in the RGB image at all. This is where thermal fusion helps.
 
 ![real footage](figures/real_fog.png)
+
+## Other methods explored
+
+Before DehazeNet, I worked on the shared dehazing evaluation pipeline and implemented 8 methods for comparison (notebooks on the `sk-chen-explore` branch, `dehazing/methods/`):
+
+| Method | Type |
+|---|---|
+| DCP (dark channel prior) [4] | prior-based, physical model |
+| CAP (color attenuation prior) | prior-based, physical model |
+| Fusion-based dehazing | multi-input image fusion |
+| CLAHE | contrast enhancement |
+| Retinex | illumination / reflectance enhancement |
+| DIP (deep image prior) | per-image optimisation |
+| FFA-Net | end-to-end CNN, attention |
+| AOD-Net | end-to-end CNN, lightweight |
+
+DehazeNet was chosen to continue with because it is lightweight (real-time on a laptop GPU), and keeps the physical model, so `t` and `A` can be inspected and constrained.
+
+I also tested DINOv2 [8] as a content-preservation metric and as a feature extractor / loss for the model (v16, v17); it did not improve dehazing (see below).
 
 ## Version history (short)
 
@@ -159,6 +178,7 @@ python make_figures.py --data data/b6 --outputs v19a=outputs/b6/v19a --frames <f
 | `make_figures.py` | comparison grid (hazy / outputs / GT) |
 | `run_v19a.sh`, `run_b9_finetune.sh` | SLURM jobs used on UPPMAX |
 | `checkpoints/dehazenet_v19a.pth` | final weights (~40k parameters) |
+| `results/results_v19a_v20_summary.csv` | mean PSNR / SSIM per dataset, scene and model |
 
 `dehazenet.py`, `infer.py` and `train.py` also contain options from earlier experiments (residual branch, A swap, LPIPS loss). `--fast` (all-GPU inference) is not tested yet.
 
