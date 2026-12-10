@@ -1,0 +1,17 @@
+{
+ "frames": 27,
+ "source": "data/batch_10",
+ "sizes": [
+  "1280 x 1024"
+ ],
+ "provider": "CPU",
+ "mean_gap": 0.003464170265942812,
+ "max_gap": 0.09909868240356445,
+ "same_pixels": 0.9965418403531298,
+ "psnr_onnx": 21.41534896423676,
+ "psnr_torch": 21.41535032862334,
+ "seconds": 7.2891459465026855,
+ "pytorch_on": "cuda",
+ "mean_gap_half": 0.026135672582717637,
+ "psnr_half": 21.41617424116102
+}

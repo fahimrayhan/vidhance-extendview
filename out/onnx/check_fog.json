@@ -1,0 +1,17 @@
+{
+ "frames": 23,
+ "source": "data/public/awmm/Real/Alignment/vi",
+ "sizes": [
+  "640 x 480"
+ ],
+ "provider": "CPU",
+ "mean_gap": 0.006671098060905933,
+ "max_gap": 0.14427825808525085,
+ "same_pixels": 0.993330597071256,
+ "psnr_onnx": null,
+ "psnr_torch": null,
+ "seconds": 2.0001754760742188,
+ "pytorch_on": "cuda",
+ "mean_gap_half": 0.050011793102147865,
+ "psnr_half": null
+}

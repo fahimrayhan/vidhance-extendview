@@ -1,0 +1,18 @@
+numpy
+opencv-python-headless
+scikit-image
+torch
+torchvision          # edges.py / scorecard.py --detector
+timm                 # the IASSF transformer
+pyarrow              # prepare_public.py: SegFly comes as parquet
+imageio              # video.py
+imageio-ffmpeg       # video.py: writes H.264
+onnx                 # export_onnx.py
+onnxscript           # export_onnx.py: the exporter of PyTorch needs it
+onnxruntime          # export_onnx.py --check
+
+# the report
+matplotlib
+pillow
+reportlab
+pymupdf              # build_report.py --pages

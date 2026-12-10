@@ -1,0 +1,24 @@
+{
+ "run": "out/bench/fast_calm/D_fast/fast_d2_w16",
+ "loss": "fuse_target_sparse",
+ "tile": 0,
+ "overlap": 64,
+ "scale": 1.0,
+ "detail": false,
+ "opset": 18,
+ "params": 224658,
+ "inputs": {
+  "hazy": "float32 [0, 1], RGB, n x 3 x h x w",
+  "thermal": "float32 [0, 1], white = warm, registered to hazy, n x 1 x h x w"
+ },
+ "output": {
+  "fused": "float32 [0, 1], RGB, n x 3 x h x w"
+ },
+ "size": [
+  1280,
+  1024
+ ],
+ "whole_frame": true,
+ "tiles": 0,
+ "tiles_at_a_time": null
+}

@@ -1,0 +1,18 @@
+{
+ "run": "out/bench/fuse_target_sparse/A_fusion/naf_dual",
+ "loss": "fuse_target_sparse",
+ "tile": 256,
+ "overlap": 64,
+ "opset": 18,
+ "params": 4353651,
+ "inputs": {
+  "hazy": "float32 [0, 1], RGB, n x 3 x h x w",
+  "thermal": "float32 [0, 1], white = warm, registered to hazy, n x 1 x h x w"
+ },
+ "output": {
+  "fused": "float32 [0, 1], RGB, n x 3 x h x w"
+ },
+ "size": "any multiple of 8 (the network alone: tile it as engine.predict does, or pass the whole frame)",
+ "tiles": null,
+ "tiles_at_a_time": null
+}

@@ -1,0 +1,55 @@
+{
+ "name": "naf_none",
+ "fusion": "none",
+ "head": "direct",
+ "n_test": 244,
+ "psnr": 24.545617470571568,
+ "ssim": 0.7742634149613279,
+ "psnr_hazy": 21.174737341217874,
+ "ssim_hazy": 0.618025430376435,
+ "val_psnr": 31.834492289032358,
+ "val_ssim": 0.8806879938952115,
+ "params": 4018979,
+ "fps": 6.190078911144567,
+ "vram_gb": 1.805039882659912,
+ "fps_at": "1280x1024",
+ "train_min": 61.85693239370982,
+ "it_per_s": 5.388778919906958,
+ "spec": {
+  "arch": "unet",
+  "block": "naf",
+  "width": 32,
+  "fusion": "none"
+ },
+ "cfg": {
+  "iters": 20000,
+  "batch": 8,
+  "crop": 256,
+  "lr": 0.0004,
+  "loss": "l1_ssim",
+  "amp": true,
+  "ema": 0.999,
+  "warmup": 300,
+  "val_every": 1000,
+  "val_n": 40,
+  "tile": 256,
+  "seed": 42,
+  "ir_dropout": 0.0,
+  "init": null,
+  "ir_test": [
+   "real",
+   "flat"
+  ],
+  "fog": "v1",
+  "mix": {
+   "m3fd": 3.0,
+   "segfly": 3.0,
+   "dronevehicle": 2.0,
+   "llvip": 1.5,
+   "wisard": 0.75,
+   "rw2ah": 3.0
+  },
+  "real_scale": 1.0,
+  "pseudo_ir": 0.0
+ }
+}
