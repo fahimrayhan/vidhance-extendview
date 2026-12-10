@@ -9,6 +9,7 @@ I = J * t + A * (1 - t)   ->   J = (I - A) / t + A
 RGB only (no thermal). **Final model: v19a**, trained without any Blender data.
 
 ![batch 6 comparison](figures/b6_comparison.png)
+*Blender batch 6, start / middle / end of the flight. Columns: hazy input, v19a, v20 (fine-tuned on batch 9), ground truth.*
 
 ## Model
 
@@ -96,6 +97,7 @@ Fine-tuning on Blender does not help on unseen scenes (equal PSNR, −0.02 SSIM)
 `demo_video.py` makes a side-by-side video (input | dehazed). Dense local steam is barely removed: it breaks the uniform-haze / single-airlight assumption, and the scene behind it is not in the RGB image at all. This is where thermal fusion helps.
 
 ![real footage](figures/real_fog.png)
+*Real steam footage (frame 13114; the camera was mounted upside down). Thin haze over the trees is slightly reduced; the dense steam plume is not.*
 
 ## Other methods explored
 
