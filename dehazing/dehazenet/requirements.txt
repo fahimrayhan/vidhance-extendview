@@ -1,0 +1,7 @@
+torch
+numpy
+opencv-python
+pillow
+pandas
+scikit-image
+pyiqa
