@@ -1,0 +1,11 @@
+method,tErr,pairs
+plain,8.1916,119
+hp0.5,8.2609,119
+hp1,8.4311,119
+ms2,8.6165,119
+swap0.5,8.1809,119
+ms2+swap0.5,8.6939,119
+tuned_faithful,8.1885,119
+tuned_balanced,8.1813,119
+tuned_strong,8.1857,119
+tuned_very_strong,8.2057,119

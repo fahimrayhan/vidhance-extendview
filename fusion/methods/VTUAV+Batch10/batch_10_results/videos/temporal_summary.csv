@@ -1,0 +1,11 @@
+method,tErr,clips
+plain,5.230,9
+hp0.5,5.491,9
+hp1,6.077,9
+ms2,7.807,9
+swap0.5,5.473,9
+ms2+swap0.5,8.550,9
+tuned_faithful,5.315,9
+tuned_balanced,5.522,9
+tuned_strong,5.600,9
+tuned_very_strong,6.069,9

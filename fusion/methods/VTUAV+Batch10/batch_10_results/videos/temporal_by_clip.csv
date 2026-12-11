@@ -1,0 +1,10 @@
+clip,plain,hp0.5,hp1,ms2,swap0.5,ms2+swap0.5,tuned_faithful,tuned_balanced,tuned_strong,tuned_very_strong
+01_treeline_summer_golden_side-track,8.585,8.830,9.300,10.809,8.509,11.005,8.536,8.550,8.655,8.799
+02_field_snow_dusk_nadir-transit,4.980,5.960,7.707,15.447,5.854,17.046,5.657,6.657,6.823,8.854
+03_town_summer_night_low-run,1.831,1.857,1.916,1.894,1.770,1.855,1.804,1.808,1.839,1.858
+04_forest_snow_thaw_hover-scan,7.834,8.066,8.987,12.675,10.129,17.052,8.580,9.087,8.584,9.661
+05_town_snow_day_climb,3.420,3.699,4.720,5.200,3.018,5.679,3.045,3.271,3.925,4.535
+06_forest_summer_dusk_low-run,8.192,8.261,8.431,8.617,8.181,8.694,8.188,8.181,8.186,8.206
+07_treeline_snow_night_descent,5.960,6.251,6.667,8.382,6.075,8.616,6.030,6.029,6.012,6.158
+08_field_summer_overcast_orbit,4.475,4.638,4.973,4.870,3.933,4.592,4.202,4.320,4.574,4.718
+09_town_snow_night-lamps_descent,1.794,1.859,1.991,2.366,1.787,2.413,1.797,1.799,1.801,1.829

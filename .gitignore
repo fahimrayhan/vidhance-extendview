@@ -236,3 +236,5 @@ out/
 !/fusion/data/car_008_haze_50/
 !/fusion/data/car_008_haze_50/**
 !/fusion/data/add_haze.py
+
+/fusion/methods/VTUAV+Batch6/*
