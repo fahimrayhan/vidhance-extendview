@@ -11,7 +11,8 @@ import numpy as np
 from skimage.metrics import structural_similarity
 
 # ---------------------------------------------------------------- post-processing
-PARAMS = dict(p=1., hp=0., eps=1e-3, w1=0., w2=0., w3=0., adapt=0., swap=0., swap_r=32)
+PARAMS = dict(p=1., hp=0., eps=1e-3, w1=0., w2=0., w3=0., adapt=0., swap=0., swap_r=32, comp=0., nw=0., lc0=.08,
+              fill=0., m0=.2, fsig=80, flo=.12, fhi=.72, fc0=0.)
 # p      weight (1 - t)^p, t = DCP transmission of the foggy frame: thermal goes where the fog hides the scene
 # hp     thermal.ipynb's inject(): raw thermal minus its blur (sigma 10 px at 1280 wide)
 # eps    guided-filter denoising of the thermal frame before the bands (larger: smoother)
@@ -19,6 +20,23 @@ PARAMS = dict(p=1., hp=0., eps=1e-3, w1=0., w2=0., w3=0., adapt=0., swap=0., swa
 # adapt  the three bands normalised by their local contrast (faint thermal structure lifted as much as strong)
 # swap   fraction of the output luminance replaced by the thermal frame matched to its local mean / contrast
 # swap_r window radius of that matching, in px at 1280 wide
+# comp   complementary injection: the thermal added is scaled by 1 - comp * rho, rho the local correlation (>= 0) of the
+#        thermal detail with the detail already in the output, so thermal structure the fusion already shows is not
+#        added twice (snow, clips where plain already has high T_edges)
+# nw     second weight from the foggy frame's local contrast: W = max((1 - t)^p, nw * (1 - lc / lc0)), lc the local std of
+#        its luminance. Flat or dark regions get thermal even where the DCP transmission is high (night: the dark channel
+#        of a dark frame reads as "no fog", so (1 - t)^p is near 0 there)
+# lc0    local contrast (0-1 grey levels) at and above which that second weight is 0
+# fill   night fill: where the output is dark at a large scale (D = 1 - blur(Y, fsig) / m0, clipped), the luminance is
+#        moved by fill * D towards the thermal frame stretched (percentiles 1-99) to [flo, fhi]. The operators above keep
+#        the look of the visible frame, so on a black frame they cannot show the thermal; this one shows the thermal
+#        frame itself where the visible frame has nothing. Not weighted by the DCP transmission (at night it reads "no fog").
+# m0     output luminance (0-1, at the scale fsig) at and above which nothing is filled
+# fsig   scale of that darkness, in px at 1280 wide: large, so it follows the lighting and not the texture (snow)
+# flo/fhi display range of the thermal in the filled regions
+# fc0    if > 0, fill only where the output is also flat: D is multiplied by 1 - lc_out / fc0 (clipped), lc_out the
+#        local contrast of the output blurred at fsig / 2. Dark but textured scenes (snow at night) are left alone.
+# The defaults (comp = nw = fill = 0) give exactly the output of the earlier version.
 
 
 def box(z, r): return cv2.boxFilter(z, -1, (2 * r + 1, 2 * r + 1))
@@ -40,11 +58,21 @@ def transmission(img):
     return np.clip(t, 0, 1).astype(np.float32)
 
 
-def apply(O, T, tr, **kw):
-    """O fused RGB, T thermal, tr transmission (float32 in [0, 1], same size) -> RGB with thermal added."""
+def local_contrast(fog):
+    """Local std of the foggy frame's luminance (float RGB in [0, 1]), window ~33 px at 1280 wide."""
+    r = max(int(16 * fog.shape[1] / 1280), 2); y = cv2.cvtColor(fog.astype(np.float32), cv2.COLOR_RGB2GRAY)
+    m = box(y, r); return np.sqrt(np.maximum(box(y * y, r) - m * m, 0)).astype(np.float32)
+
+
+def apply(O, T, tr, lc=None, **kw):
+    """O fused RGB, T thermal, tr transmission, lc local_contrast() of the foggy frame (float32 in [0, 1], same size;
+    lc is needed only with nw > 0) -> RGB with thermal added."""
     q = dict(PARAMS, **kw); s = O.shape[1] / 1280
     blur = lambda z, sig: cv2.GaussianBlur(z, (0, 0), max(sig * s, .3))
     W = (1 - tr) ** q['p']; Y = cv2.cvtColor(O, cv2.COLOR_RGB2GRAY); d = np.zeros_like(Y)
+    if q['nw']:
+        if lc is None: raise ValueError('nw > 0 needs lc = local_contrast(foggy frame)')
+        W = np.maximum(W, q['nw'] * np.clip(1 - lc / q['lc0'], 0, 1))
     if q['hp']: d += q['hp'] * (T - blur(T, 10))
     if q['w1'] or q['w2'] or q['w3'] or q['adapt']:
         Td = guided(T, T, max(int(3 * s), 1), q['eps'])
@@ -56,7 +84,19 @@ def apply(O, T, tr, **kw):
         r = max(int(q['swap_r'] * s), 2); mt, my = box(T, r), box(Y, r)
         st, sy = (np.sqrt(np.maximum(box(z * z, r) - m * m, 0)) for z, m in ((T, mt), (Y, my)))
         d += q['swap'] * ((T - mt) / (st + .02) * np.maximum(sy, .04) + my - Y)
-    return np.clip(O + (W * d)[..., None], 0, 1).astype(np.float32)
+    if q['comp']:
+        r = max(int(16 * s), 2); td, yd = T - blur(T, 10), Y - blur(Y, 10)
+        mt, my = box(td, r), box(yd, r); cov = box(td * yd, r) - mt * my
+        vt, vy = (np.maximum(box(z * z, r) - m * m, 0) for z, m in ((td, mt), (yd, my)))
+        d *= 1 - q['comp'] * np.clip(cov / np.sqrt(vt * vy + 1e-8), 0, 1)
+    out = O + (W * d)[..., None]
+    if q['fill']:
+        Y1 = cv2.cvtColor(np.clip(out, 0, 1).astype(np.float32), cv2.COLOR_RGB2GRAY)
+        D = np.clip(1 - blur(Y1, q['fsig']) / q['m0'], 0, 1)
+        if q['fc0']: D = D * np.clip(1 - blur(local_contrast(np.clip(out, 0, 1)), q['fsig'] / 2) / q['fc0'], 0, 1)
+        a, b = np.percentile(T, [1, 99]); Td = q['flo'] + (q['fhi'] - q['flo']) * np.clip((T - a) / (b - a + 1e-6), 0, 1)
+        out = out + (q['fill'] * D * (Td - Y1))[..., None]
+    return np.clip(out, 0, 1).astype(np.float32)
 
 
 # ---------------------------------------------------------------- metrics (images uint8 RGB, thermal uint8 grey)
@@ -113,7 +153,7 @@ def meta(d):
 
 
 def load(d, key, scale=1.):
-    """-> dict of uint8 out/fog/gt (RGB), ir (grey); float32 O, T, tr in [0, 1]."""
+    """-> dict of uint8 out/fog/gt (RGB), ir (grey); float32 O, T, tr, lc in [0, 1] (apply(x['O'], x['T'], x['tr'], x['lc'], ...))."""
     def rd(suffix, flag):
         z = cv2.imread(str(Path(d) / ('%s_%s.png' % (key, suffix))), flag)
         if z is None: raise IOError('missing %s_%s.png in %s' % (key, suffix, d))
@@ -122,5 +162,5 @@ def load(d, key, scale=1.):
         return cv2.cvtColor(z, cv2.COLOR_BGR2RGB) if z.ndim == 3 else z
     x = dict(out=rd('out', cv2.IMREAD_UNCHANGED), fog=rd('fog', 1), gt=rd('gt', 1), ir=rd('ir', 0))
     x['O'], x['T'] = x['out'].astype(np.float32) / 255, x['ir'].astype(np.float32) / 255
-    x['tr'] = transmission(x['fog'].astype(np.float32) / 255)
+    x['tr'] = transmission(x['fog'].astype(np.float32) / 255); x['lc'] = local_contrast(x['fog'].astype(np.float32) / 255)
     return x

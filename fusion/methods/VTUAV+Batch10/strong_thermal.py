@@ -22,6 +22,9 @@ PRESETS = {
     'ms2': dict(w1=1, w2=2, w3=2),
     'swap0.5': dict(swap=.5),
     'ms2+swap0.5': dict(w1=1, w2=2, w3=2, swap=.5),
+    'night': dict(fill=.7),                                # thermal fill where the output is dark (fixed by design, not tuned)
+    'night+hp1': dict(fill=.7, hp=1),
+    'night_gated': dict(fill=.7, hp=1, fc0=.015),          # fill only where dark AND flat (fc0 set on batch 10 stills, by design)
 }
 COLS = ['PSNR', 'SSIM', 'Q_T', 'Qabf', 'SCD', 'MI_T', 'T_edges']
 
@@ -33,7 +36,7 @@ def frame(job):
         for n, z in (('hazy', x['fog']), ('thermal', cv2.cvtColor(x['ir'], cv2.COLOR_GRAY2RGB)), ('clear_target', x['gt'])):
             cv2.imwrite(str(stills / ('%s_%s.png' % (key, n))), cv2.cvtColor(z, cv2.COLOR_RGB2BGR))
     for n, kw in methods.items():
-        o = tp.u8(tp.apply(x['O'], x['T'], x['tr'], **kw))
+        o = tp.u8(tp.apply(x['O'], x['T'], x['tr'], x['lc'], **kw))
         rows.append(dict(image=key, clip=tp.meta(F).get(key, {}).get('clip', ''), method=n, **tp.all_metrics(o, x['gt'], x['fog'], x['ir'])))
         if stills: cv2.imwrite(str(stills / ('%s_%s.png' % (key, n.replace('+', '_')))), cv2.cvtColor(o, cv2.COLOR_RGB2BGR))
     return rows

@@ -6,6 +6,10 @@
 #   sbatch -A uppmax2026-1-266 -a 1-9 -c 1 --mem 8G -t 1:00:00 -J videos -o "logs/%x_%A_%a.out" --wrap "source /proj/uppmax2026-1-266/marco/env/bin/activate && python -u fusion/methods/VTUAV+Batch10/make_videos.py /proj/uppmax2026-1-266/marco/final_model/thermal/fused_dense_tgrad_batch_10 --params /proj/uppmax2026-1-266/marco/final_model/thermal/val_batch_10/tune/tuned.json --solo plain,hp1,tuned_very_strong --clips \$(printf %02d \$SLURM_ARRAY_TASK_ID)"
 #   the temporal aggregation of temporal.ipynb (memory 0.3, chosen on VTUAV) on the same cache, also per clip:
 #   sbatch -A uppmax2026-1-266 -a 1-9 -c 1 --mem 8G -t 1:30:00 -J agg -o "logs/%x_%A_%a.out" --wrap "source /proj/uppmax2026-1-266/marco/env/bin/activate && python -u fusion/methods/VTUAV+Batch10/make_videos.py /proj/uppmax2026-1-266/marco/final_model/thermal/fused_dense_tgrad_batch_10 --params /proj/uppmax2026-1-266/marco/final_model/thermal/val_batch_10/tune/tuned.json --agg --agg_post hp1,tuned_very_strong --solo agg+hp1 --clips \$(printf %02d \$SLURM_ARRAY_TASK_ID)"
+# Variant re-selection with the Q_T rules (W=/proj/uppmax2026-1-266/marco/final_model/thermal):
+#   sbatch -p gpu --gpus=l40s:1 -t 1:00:00 "fusion/methods/VTUAV+Batch10/run_uppmax.sh" cache_val_variants   # -> $W/val_batch_10_variants/<variant>
+#   then per variant (CPU): tune_thermal.py $W/val_batch_10_variants/<variant> --warm $W/val_batch_10/tune/tuned.json   # -> <variant>/tune_v2
+#   then (CPU): select_variant.py $W/val_batch_10_variants   # -> selected_variant.json
 # The notebooks of VTUAV+Batch6 run here on batch 10 too, e.g. temporal on the RFN chosen by thermal:
 #   RFN_FILE=/proj/uppmax2026-1-266/marco/final_model/thermal/rfn_dense_tgrad.pt sbatch -t 9:00:00 "fusion/methods/VTUAV+Batch10/run_uppmax.sh" temporal
 # Other GPU, as in your other projects:  sbatch -p gpu --gpus=l40s:1 ...

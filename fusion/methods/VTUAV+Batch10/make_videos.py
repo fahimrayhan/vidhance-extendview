@@ -83,11 +83,11 @@ def clip_job(job):
         if agg:
             cur_t = thermal8(x['T']); mo = motion(cur_t, th_prev, dis) if th_prev else None; th_prev = cur_t
             A = aggr.step(x['O'], x['tr'], mo)
-            outs = {'plain': tp.u8(x['O']), 'hp1': tp.u8(tp.apply(x['O'], x['T'], x['tr'], **methods['hp1'])), 'agg': tp.u8(A)}
-            outs.update({'agg+' + n: tp.u8(tp.apply(A, x['T'], x['tr'], **methods[n])) for n in post if n != 'plain'})
+            outs = {'plain': tp.u8(x['O']), 'hp1': tp.u8(tp.apply(x['O'], x['T'], x['tr'], x['lc'], **methods['hp1'])), 'agg': tp.u8(A)}
+            outs.update({'agg+' + n: tp.u8(tp.apply(A, x['T'], x['tr'], x['lc'], **methods[n])) for n in post if n != 'plain'})
             rows += [dict(image=key, clip=clip, method=n, **tp.all_metrics(o, x['gt'], x['fog'], x['ir'])) for n, o in outs.items()]
         else:
-            outs = {n: tp.u8(tp.apply(x['O'], x['T'], x['tr'], **kw)) for n, kw in methods.items()}
+            outs = {n: tp.u8(tp.apply(x['O'], x['T'], x['tr'], x['lc'], **kw)) for n, kw in methods.items()}
         g = grey(x['gt']); cur = {n: grey(o) for n, o in outs.items()}
         if prev:
             dg = g - prev['_gt']
