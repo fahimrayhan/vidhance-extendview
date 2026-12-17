@@ -1,0 +1,12 @@
+,psnr,psnr,ssim,ssim
+method,hazy,v19a_onnx,hazy,v19a_onnx
+clip,,,,
+01_treeline_summer_golden_side-track,16.601,19.431,0.632,0.665
+02_field_snow_dusk_nadir-transit,27.975,26.802,0.831,0.792
+03_town_summer_night_low-run,22.097,22.017,0.496,0.466
+04_forest_snow_thaw_hover-scan,16.734,21.456,0.681,0.788
+05_town_snow_day_climb,22.37,17.658,0.863,0.775
+06_forest_summer_dusk_low-run,16.911,17.884,0.517,0.501
+07_treeline_snow_night_descent,22.023,22.887,0.384,0.363
+08_field_summer_overcast_orbit,16.594,17.77,0.822,0.77
+09_town_snow_night-lamps_descent,22.442,23.072,0.714,0.711

@@ -24,7 +24,7 @@ Inference (`dehazenet.py`, `dehaze_full`):
 2. `t` is upsampled and refined with a guided filter [3] (r = 60, eps = 1e-3).
 3. A physical lower bound `t >= 1 - min_c(I_c / A_c)` (`--tlb`, from the dark channel prior [4]) keeps `J` from going below 0.
 
-Speed: ~11.5 fps at 1280 px width on an NVIDIA T4 (0.087 s/frame, guided filter on CPU).
+Speed: ~11.5 fps at 1280 px width with PyTorch on an NVIDIA T4 (0.087 s/frame, guided filter on CPU); 5.1 fps with ONNX Runtime on 8 CPU cores only (UPPMAX Pelle, Blender batch 10, full resolution).
 
 ## Training data
 
@@ -92,6 +92,28 @@ v20 = v19a fine-tuned for 10 epochs (lr 1e-4, same loss) on 6 scenes (field, for
 
 Fine-tuning on Blender does not help on unseen scenes (equal PSNR, −0.02 SSIM), and it clearly hurts on another Blender batch: on batch 6, v20 drops to 15.39 dB / 0.412 vs 17.04 dB / 0.444 for v19a (−1.65 dB). The model overfits the look of the batch 9 renders, so v19a stays the final model.
 
+### Blender batch 10 (9 video clips × 120 frames, GT = `visible_no_fog_foglit`)
+
+Run with the ONNX model (`dehaze_onnx.py`) on CPU only. v19a has never seen Blender data.
+
+| Clip | Hazy PSNR / SSIM | v19a PSNR / SSIM | ΔPSNR |
+|---|---|---|---|
+| 01 treeline summer golden | 16.60 / 0.632 | 19.43 / 0.665 | +2.83 |
+| 02 field snow dusk | 27.98 / 0.831 | 26.80 / 0.792 | −1.17 |
+| 03 town summer night | 22.10 / 0.496 | 22.02 / 0.466 | −0.08 |
+| 04 forest snow thaw | 16.73 / 0.681 | 21.46 / 0.788 | +4.72 |
+| 05 town snow day | 22.37 / 0.863 | 17.66 / 0.775 | −4.71 |
+| 06 forest summer dusk | 16.91 / 0.517 | 17.88 / 0.501 | +0.97 |
+| 07 treeline snow night | 22.02 / 0.384 | 22.89 / 0.363 | +0.86 |
+| 08 field summer overcast | 16.59 / 0.822 | 17.77 / 0.770 | +1.18 |
+| 09 town snow night lamps | 22.44 / 0.714 | 23.07 / 0.711 | +0.63 |
+| **All 1080 frames** | 20.42 / 0.660 | 21.00 / 0.648 | +0.58 |
+
+- Clear gains where the haze is dense (04 +4.7 dB, 01 +2.8 dB).
+- Same failure as on batch 9: light haze over bright snow in daylight (05, 02). The hazy input is already close to the ground truth, and the model over-dehazes (bright snow is mistaken for haze, so `t` and `A` are off).
+- Night clips (03, 07, 09) change little.
+- Absolute PSNR is not comparable across batches: batch 9/10 use the fog-lit GT and lighter haze, so look at ΔPSNR.
+
 ### Real footage (SLU steam, no GT)
 
 `demo_video.py` makes a side-by-side video (input | dehazed). Dense local steam is barely removed: it breaks the uniform-haze / single-airlight assumption, and the scene behind it is not in the RGB image at all. This is where thermal fusion helps.
@@ -117,6 +139,22 @@ Before DehazeNet, I worked on the shared dehazing evaluation pipeline and implem
 DehazeNet was chosen to continue with because it is lightweight (real-time on a laptop GPU), and keeps the physical model, so `t` and `A` can be inspected and constrained.
 
 I also tested DINOv2 [8] as a content-preservation metric and as a feature extractor / loss for the model (v16, v17); it did not improve dehazing (see below).
+
+## Running with ONNX (no PyTorch)
+
+The network (t and A branches) is exported to `checkpoints/dehazenet_v19a.onnx` (~170 KB). Resizing, the guided filter, the t lower bound and the recovery stay in OpenCV (`dehaze_onnx.py`), the same steps as the PyTorch version. ONNX and PyTorch outputs match (~60 dB PSNR between them, max pixel difference 1; batch 6: 17.03 vs 17.04 dB).
+
+```bash
+pip install onnxruntime opencv-python numpy      #onnxruntime-gpu to use an NVIDIA GPU
+
+#a folder of images (searched recursively)
+python dehaze_onnx.py --onnx checkpoints/dehazenet_v19a.onnx --input hazy_images --out dehazed_images
+
+#a video; --side writes input | output side by side
+python dehaze_onnx.py --onnx checkpoints/dehazenet_v19a.onnx --input drone.mp4 --out drone_dehazed.mp4 --side
+```
+
+The script prints the speed (s/frame, fps). To re-export the model: `python export_onnx.py --check data/b6/hazy` (needs PyTorch).
 
 ## Version history (short)
 
@@ -160,7 +198,11 @@ python demo_video.py --video haze_test.mp4 --start 140 --max_frames 2600
 #6 batch 9 evaluation + fine-tuning (v20)
 sbatch run_b9_finetune.sh
 
-#7 comparison figure
+#7 batch 10 with ONNX (SLURM job): dehazed frames, PSNR/SSIM per clip, input | output | GT videos
+python prep_b10.py
+sbatch run_b10.sh
+
+#8 comparison figure
 python make_figures.py --data data/b6 --outputs v19a=outputs/b6/v19a --frames <f1>.png <f2>.png --out figures/b6_comparison.png
 ```
 
@@ -178,8 +220,13 @@ python make_figures.py --data data/b6 --outputs v19a=outputs/b6/v19a --frames <f
 | `eval.py` | team evaluation pipeline wrapper |
 | `demo_video.py` | side-by-side video for real footage |
 | `make_figures.py` | comparison grid (hazy / outputs / GT) |
+| `export_onnx.py` | export the network to ONNX and check it against PyTorch |
+| `dehaze_onnx.py` | inference with ONNX Runtime + OpenCV (folder or video), no PyTorch |
+| `prep_b10.py`, `run_b10.sh`, `make_videos.py` | batch 10 evaluation and comparison videos |
+| `checkpoints/dehazenet_v19a.onnx` | final model in ONNX format |
 | `run_v19a.sh`, `run_b9_finetune.sh` | SLURM jobs used on UPPMAX |
 | `checkpoints/dehazenet_v19a.pth` | final weights (~40k parameters) |
+| `results/b10_summary_per_clip.csv` | batch 10 PSNR / SSIM per clip |
 | `results/results_v19a_v20_summary.csv` | mean PSNR / SSIM per dataset, scene and model |
 
 `dehazenet.py`, `infer.py` and `train.py` also contain options from earlier experiments (residual branch, A swap, LPIPS loss). `--fast` (all-GPU inference) is not tested yet.
