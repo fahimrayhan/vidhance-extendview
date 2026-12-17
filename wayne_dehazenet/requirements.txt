@@ -1,0 +1,3 @@
+onnxruntime        # or onnxruntime-gpu for NVIDIA GPUs
+opencv-python
+numpy
