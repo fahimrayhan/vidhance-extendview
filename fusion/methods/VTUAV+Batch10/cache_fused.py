@@ -5,6 +5,7 @@ From the repo root, after thermal.ipynb, with EVAL_DIR the unzipped batch (on th
 Target: visible_no_fog_foglit where the batch has it (batches 9, 10), else visible_no_fog.
 Writes WORK/thermal/fused_<variant>_<batch>/ in the format of thermal_post.py (<key>_out/_fog/_gt/_ir.png, 8-bit).
 It resumes: frames already written are skipped.
+VARIANT=ffa_only keeps the FFA-Net output without RFN (ablation: dehazing + post-processing only).
 """
 import json, os, re, sys, time
 from pathlib import Path
@@ -29,7 +30,8 @@ with torch.no_grad():
         h, w = Ib.shape[:2]; T = g['register'](T, regs[ann], w, h)
         I, Tf = cv2.cvtColor(Ib, cv2.COLOR_BGR2RGB).astype(np.float32) / 255, T.astype(np.float32) / 255
         ti, tt = torch.from_numpy(I).permute(2, 0, 1)[None].to(g['DEV']), torch.from_numpy(Tf)[None, None].to(g['DEV'])
-        O = npy(run(g['RFNS'][V], run(g['NETS']['ffa'], ti, tt, g['TTA']), tt, g['TTA']))
+        J = run(g['NETS']['ffa'], ti, tt, g['TTA'])
+        O = npy(J if V == 'ffa_only' else run(g['RFNS'][V], J, tt, g['TTA']))     # ffa_only: no fusion network
         for suf, z in (('fog', Ib), ('gt', Gb), ('ir', T)): cv2.imwrite(str(D / ('%s_%s.png' % (key, suf))), z)
         cv2.imwrite(str(D / (key + '_out.part.png')), cv2.cvtColor(g['u8'](O), cv2.COLOR_RGB2BGR))
         os.replace(D / (key + '_out.part.png'), D / (key + '_out.png'))

@@ -9,6 +9,7 @@ are (8-bit PNG), so all variants see exactly the same input, including the one c
 Writes WORK/thermal/val_<batch>_variants/<variant>/ in the format of thermal_post.py: <key>_out.png is new,
 <key>_fog/_gt/_ir.png and meta.json are links to the val cache. Resumes: frames already written are skipped.
 
+VARIANTS=ffa_only (comma list) also gives the FFA-Net output without RFN, for the ablation of the fusion network.
 From the repo root, with EVAL_DIR the batch (only its name is used): run_uppmax.sh cache_val_variants
 """
 import json, os, sys, time
@@ -37,9 +38,12 @@ with torch.no_grad():
             I = cv2.cvtColor(cv2.imread(str(SRC / (k + '_fog.png'))), cv2.COLOR_BGR2RGB).astype(np.float32) / 255
             T = cv2.imread(str(SRC / (k + '_ir.png')), 0).astype(np.float32) / 255
             ti, tt = torch.from_numpy(I).permute(2, 0, 1)[None].to(g['DEV']), torch.from_numpy(T)[None, None].to(g['DEV'])
-            O = npy(run(g['RFNS'][v], run(g['NETS']['ffa'], ti, tt, g['TTA']), tt, g['TTA']))
+            J = run(g['NETS']['ffa'], ti, tt, g['TTA'])
+            O = npy(J if v == 'ffa_only' else run(g['RFNS'][v], J, tt, g['TTA']))     # ffa_only: no fusion network
             cv2.imwrite(str(D / (k + '_out.part.png')), cv2.cvtColor(g['u8'](O), cv2.COLOR_RGB2BGR))
             os.replace(D / (k + '_out.part.png'), D / (k + '_out.png'))
         print('%-16s %d frames  %.0f s' % (v, len(keys), time.time() - t0), flush=True)
-(DST / 'variants.json').write_text(json.dumps({v: str(g['rfn_file'](v)) for v in VARIANTS}, indent=1))
+vj = DST / 'variants.json'; known = json.loads(vj.read_text()) if vj.exists() else {}      # a later run adds, never drops
+known.update({v: 'none (FFA-Net only)' if v == 'ffa_only' else str(g['rfn_file'](v)) for v in VARIANTS})
+vj.write_text(json.dumps(known, indent=1))
 print('done ->', DST)
